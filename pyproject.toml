@@ -1,8 +1,9 @@
 [project]
 name = "evolving-images"
 version = "0.1.0"
-description = "Add your description here"
+description = "This program rebuilds a photo from coloured, see-through triangles."
 readme = "README.md"
+license = "MIT"
 authors = [
     { name = "James Tibbott", email = "100445187+fluxtt@users.noreply.github.com" }
 ]
