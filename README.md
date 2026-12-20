@@ -101,13 +101,13 @@ Use a simple photo with strong shapes and few small details, for example a face 
 
 I write one row after each stage. The last column tells me which field to study next.
 
-| Stage                | What worked | What was hard | Did I want to continue? (1 to 5) |
-| -------------------- | ----------- | ------------- | -------------------------------- |
-| 1. Draw and score    |             |               |                                  |
-| 2. Simple evolution  |             |               |                                  |
-| 3. Genetic algorithm |             |               |                                  |
-| 4. Better scoring    |             |               |                                  |
-| 5. Speed             |             |               |                                  |
+| Stage                | What worked                                                                                                                                                            | What was hard                                                                                                                                       | Did I want to continue? (1 to 5) |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 1. Draw and score    | Storing triangles as a (50, 10) NumPy array. Blending with mode="RGBA". Finding the uint8 wrap-round bug with a small test. MSE function, tests pass (0.0 and ~17000). | Getting started: turning the plan into first steps. Finding why nothing showed. Moving code into functions: return and where variables can be seen. | 4                                |
+| 2. Simple evolution  |                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 3. Genetic algorithm |                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 4. Better scoring    |                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 5. Speed             |                                                                                                                                                                        |                                                                                                                                                     |                                  |
 
 ## Background
 
