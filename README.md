@@ -29,7 +29,7 @@ Each stage has a clear end point ("Done when"). I finish one stage before I star
 
 - [x] **Stage 0: Set up.** Load a photo, change it to RGB and make it 128 × 128 pixels or smaller.
       _Done when:_ the program loads the photo and saves the small copy.
-- [ ] **Stage 1: Draw and score.** Draw random triangles and calculate the MSE.
+- [x] **Stage 1: Draw and score.** Draw random triangles and calculate the MSE.
       _Done when:_ the photo compared with itself scores exactly 0, and a random drawing scores more than 0.
 - [ ] **Stage 2: Simple evolution.** A (1+1) evolutionary algorithm: one parent, one child, keep the child if it is as good or better.
       _Done when:_ you can recognise the photo, and the program beats a random-search baseline.
