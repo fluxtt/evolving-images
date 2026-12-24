@@ -4,6 +4,7 @@ from PIL import Image, ImageOps, ImageDraw
 
 SIZE = (128, 128)
 STEPS = 50000
+TRIANGLES = 50
 
 source = Path("target.jpg")
 destination = Path("target_small.jpg")
@@ -52,7 +53,7 @@ def random_baseline(small_array, steps):
     best_picture = None
     
     for i in range(steps):
-        random_triangles = np.random.rand(50, 10)
+        random_triangles = np.random.rand(TRIANGLES, 10)
         random_picture = draw_triangles(random_triangles)
         random_array = np.asarray(random_picture)
         random_score = score_images(small_array, random_array)
@@ -68,11 +69,12 @@ def main() -> None:
     small = load_target()
     small_array = np.asarray(small)
     
-    best_picture, best_score = random_baseline(small_array, STEPS)
-    best_picture.save("best_random_triangles.png")
-    print(f"Best Random Score: {best_score}")
+    # Uncomment the following lines to run the random baseline
+    # best_picture, best_score = random_baseline(small_array, STEPS)
+    # best_picture.save("best_random_triangles.png")
+    # print(f"Best Random Score: {best_score}")
 
-    parent = np.random.rand(50, 10)
+    parent = np.random.rand(TRIANGLES, 10)
     parent_array = np.asarray(draw_triangles(parent))
     parent_score = score_images(small_array, parent_array)
         
@@ -83,11 +85,10 @@ def main() -> None:
     for i in range(STEPS):
         if i % 500 == 0:
             print(f"Iteration: {i}, Score: {parent_score}")
-            picture = draw_triangles(parent)
-            frames.append(picture)
+            frames.append(draw_triangles(parent))
             
         child = np.copy(parent)
-        mutate_index = np.random.randint(0, 50)
+        mutate_index = np.random.randint(0, TRIANGLES)
         mutate_column = np.random.randint(0, 10)
         mutate_value = np.random.uniform(-0.1, 0.1)
         child[mutate_index, mutate_column] += mutate_value
