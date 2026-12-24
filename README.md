@@ -31,7 +31,7 @@ Each stage has a clear end point ("Done when"). I finish one stage before I star
       _Done when:_ the program loads the photo and saves the small copy.
 - [x] **Stage 1: Draw and score.** Draw random triangles and calculate the MSE.
       _Done when:_ the photo compared with itself scores exactly 0, and a random drawing scores more than 0.
-- [ ] **Stage 2: Simple evolution.** A (1+1) evolutionary algorithm: one parent, one child, keep the child if it is as good or better.
+- [x] **Stage 2: Simple evolution.** A (1+1) evolutionary algorithm: one parent, one child, keep the child if it is as good or better.
       _Done when:_ you can recognise the photo, and the program beats a random-search baseline.
 - [ ] **Stage 3: Genetic algorithm.** A population with selection, crossover, mutation and elitism.
       _Done when:_ there is a graph of score against number of scored pictures for stages 2 and 3, and a paragraph that explains it.
@@ -90,24 +90,24 @@ Use a simple photo with strong shapes and few small details, for example a face 
 
 <!-- TODO: Fill in these sections as you finish each stage. -->
 
-| Stage                                           | Result         |
-| ----------------------------------------------- | -------------- |
-| 2. Simple evolution vs. random baseline         | _Not done yet_ |
-| 3. Genetic algorithm vs. (1+1)                  | _Not done yet_ |
-| 4. MSE vs. SSIM                                 | _Not done yet_ |
-| 5. Pictures per second (first / fast CPU / GPU) | _Not done yet_ |
+| Stage                                           | Result                                                                                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 2. Simple evolution vs. random baseline         | Evolution won: MSE 1,176 against 11,825 (lower is better). 50,000 scored pictures each, 50 triangles, 128 × 128, same target, 1 run each. |
+| 3. Genetic algorithm vs. (1+1)                  | _Not done yet_                                                                                                                            |
+| 4. MSE vs. SSIM                                 | _Not done yet_                                                                                                                            |
+| 5. Pictures per second (first / fast CPU / GPU) | _Not done yet_                                                                                                                            |
 
 ## Log
 
 I write one row after each stage. The last column tells me which field to study next.
 
-| Stage                | What worked                                                                                                                                                            | What was hard                                                                                                                                       | Did I want to continue? (1 to 5) |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 1. Draw and score    | Storing triangles as a (50, 10) NumPy array. Blending with mode="RGBA". Finding the uint8 wrap-round bug with a small test. MSE function, tests pass (0.0 and ~17000). | Getting started: turning the plan into first steps. Finding why nothing showed. Moving code into functions: return and where variables can be seen. | 4                                |
-| 2. Simple evolution  |                                                                                                                                                                        |                                                                                                                                                     |                                  |
-| 3. Genetic algorithm |                                                                                                                                                                        |                                                                                                                                                     |                                  |
-| 4. Better scoring    |                                                                                                                                                                        |                                                                                                                                                     |                                  |
-| 5. Speed             |                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| Stage                | What worked                                                                                                                                                                                            | What was hard                                                                                                                                       | Did I want to continue? (1 to 5) |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 1. Draw and score    | Storing triangles as a (50, 10) NumPy array. Blending with mode="RGBA". Finding the uint8 wrap-round bug with a small test. MSE function, tests pass (0.0 and ~17000).                                 | Getting started: turning the plan into first steps. Finding why nothing showed. Moving code into functions: return and where variables can be seen. | 4                                |
+| 2. Simple evolution  | The (1+1) loop. Changing one number a little, not the whole triangle: the score at 10,000 steps went from 6,086 to about 3,000. Evolution beat random by 10 times (1,176 against 11,825). Making GIFs. | Knowing how to start. Understanding rows and columns for the small mutation. Improvement slows down after many steps.                               | 5                                |
+| 3. Genetic algorithm |                                                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 4. Better scoring    |                                                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 5. Speed             |                                                                                                                                                                                                        |                                                                                                                                                     |                                  |
 
 ## Background
 

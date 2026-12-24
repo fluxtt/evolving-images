@@ -3,11 +3,21 @@ import numpy as np
 from PIL import Image, ImageOps, ImageDraw
 
 SIZE = (128, 128)
+STEPS = 50000
+
+source = Path("target.jpg")
+destination = Path("target_small.jpg")
 
 def score_images(a, b):
     diff = a.astype(np.float32) - b.astype(np.float32)
     mse = np.mean(diff ** 2)
     return mse
+
+def load_target():
+    with Image.open(source) as image:
+        small = ImageOps.fit(image.convert("RGB"), SIZE, method=Image.Resampling.LANCZOS)
+        small.save(destination)
+    return small
 
 def draw_triangles(triangles):
     canvas =Image.new("RGB", SIZE, "black")
@@ -23,22 +33,74 @@ def draw_triangles(triangles):
         
         draw.polygon([c1, c2, c3], fill=colour + (opacity,))
     
-    canvas.save("triangles.png")
     return canvas
+
+def save_gif(frames, path):
+    big_frames = [frame.resize((512, 512), Image.Resampling.NEAREST) for frame in frames]
+    # 100 ms for each picture, 2 seconds for the last one
+    durations = [100] * (len(big_frames) - 1) + [2000]
+    big_frames[0].save(
+        path,
+        save_all=True,
+        append_images=big_frames[1:],
+        duration=durations,
+        loop=0,
+    )
+    
+def random_baseline(small_array, steps):
+    best_score = float("inf")
+    best_picture = None
+    
+    for i in range(steps):
+        random_triangles = np.random.rand(50, 10)
+        random_picture = draw_triangles(random_triangles)
+        random_array = np.asarray(random_picture)
+        random_score = score_images(small_array, random_array)
+        
+        if random_score < best_score:
+            best_score = random_score
+            best_picture = random_picture
+            
+    return best_picture, best_score
+    
     
 def main() -> None:
-    source = Path("target.jpg")
-    destination = Path("target_small.jpg")
-
-    with Image.open(source) as image:
-        small = ImageOps.fit(image.convert("RGB"), SIZE, method=Image.Resampling.LANCZOS)
-        small.save(destination)
-
-    triangles = np.random.rand(50, 10)
-    
-    canvas_array = np.asarray(draw_triangles(triangles))
+    small = load_target()
     small_array = np.asarray(small)
     
-    # print(f"Small Image Score: {score_images(small_array, small_array)}") # This should be 0 as it is the same image
+    best_picture, best_score = random_baseline(small_array, STEPS)
+    best_picture.save("best_random_triangles.png")
+    print(f"Best Random Score: {best_score}")
+
+    parent = np.random.rand(50, 10)
+    parent_array = np.asarray(draw_triangles(parent))
+    parent_score = score_images(small_array, parent_array)
+        
+    print(f"Triangles Score: {parent_score}")
     
-    print(f"Triangles Score: {score_images(small_array, canvas_array)}")
+    frames = []
+
+    for i in range(STEPS):
+        if i % 500 == 0:
+            print(f"Iteration: {i}, Score: {parent_score}")
+            picture = draw_triangles(parent)
+            frames.append(picture)
+            
+        child = np.copy(parent)
+        mutate_index = np.random.randint(0, 50)
+        mutate_column = np.random.randint(0, 10)
+        mutate_value = np.random.uniform(-0.1, 0.1)
+        child[mutate_index, mutate_column] += mutate_value
+        child[mutate_index, mutate_column] = np.clip(child[mutate_index, mutate_column], 0, 1)
+        child_array = np.asarray(draw_triangles(child))
+        child_score = score_images(small_array, child_array)
+    
+        if child_score <= parent_score:
+            parent = child
+            parent_score = child_score
+    
+    print(f"Iteration: {i}, Score: {parent_score}")
+    picture = draw_triangles(parent)
+    picture.save(f"mutated_triangles_final.png")
+    frames.append(picture)
+    save_gif(frames, "mutated_triangles.gif")
