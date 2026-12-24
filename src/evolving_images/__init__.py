@@ -7,7 +7,7 @@ STEPS = 50000
 TRIANGLES = 50
 
 source = Path("target.jpg")
-destination = Path("target_small.jpg")
+destination = Path("results/target_small.jpg")
 
 def score_images(a, b):
     diff = a.astype(np.float32) - b.astype(np.float32)
@@ -71,7 +71,7 @@ def main() -> None:
     
     # Uncomment the following lines to run the random baseline
     # best_picture, best_score = random_baseline(small_array, STEPS)
-    # best_picture.save("best_random_triangles.png")
+    # best_picture.save("results/best_random_triangles.png")
     # print(f"Best Random Score: {best_score}")
 
     parent = np.random.rand(TRIANGLES, 10)
@@ -102,6 +102,6 @@ def main() -> None:
     
     print(f"Iteration: {i}, Score: {parent_score}")
     picture = draw_triangles(parent)
-    picture.save(f"mutated_triangles_final.png")
+    picture.save(f"results/mutated_triangles_final.png")
     frames.append(picture)
-    save_gif(frames, "mutated_triangles.gif")
+    save_gif(frames, "results/mutated_triangles.gif")
