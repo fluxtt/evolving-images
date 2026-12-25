@@ -76,16 +76,17 @@ uv sync
 
 ## Use
 
-The command-line interface is not ready yet. For now, run one of these scripts from the top folder of the project:
+Run one of these commands from the top folder of the project:
 
 | Command | What it does |
 | ------- | ------------ |
+| `uv run evolving-images-window` | Opens a window: choose a photo and the settings, start the GPU evolution, and see the log and the final picture |
 | `uv run evolving-images` | CPU speed test: 16 seeds of the (1+1) algorithm, one in each worker process |
 | `uv run python -m evolving_images.gpu_evolve` | The best version: evolves the picture on the GPU |
 | `uv run python -m evolving_images.gpu_fast` | Speed test of the Warp version |
 | `uv run python -m evolving_images.gpu` | Speed test of the first GPU version (PyTorch) |
 
-The program reads `target.jpg`. Each run writes over its pictures in `results/`. I keep the important pictures in `milestones/`.
+The window can use any photo, and it saves each run under a new name in `results/window/` (Git ignores that folder). The other commands read `target.jpg`, and each run writes over its pictures in `results/`. I keep the important pictures in `milestones/`.
 
 Use a simple photo with strong shapes and few small details, for example a face or a piece of fruit. Small images (128 × 128 pixels or smaller) make each test much faster.
 

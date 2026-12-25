@@ -9,3 +9,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Pictures from the window (copy the good ones to milestones/)
+results/window/
