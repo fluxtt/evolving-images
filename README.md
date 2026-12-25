@@ -35,7 +35,7 @@ Each stage has a clear end point ("Done when"). I finish one stage before I star
       _Done when:_ there is a graph of score against number of scored pictures for stages 2 and 3, and a paragraph that explains it.
 - [x] **Stage 4: Better scoring.** Compare MSE with SSIM (structural similarity).
       _Done when:_ I can say which score gives the better picture, and why.
-- [ ] **Stage 5: Speed.** Profile, then make it faster on the CPU (NumPy, `multiprocessing`) and on the GPU (PyTorch or CuPy).
+- [x] **Stage 5: Speed.** Profile, then make it faster on the CPU (NumPy, `multiprocessing`) and on the GPU (PyTorch, then NVIDIA Warp).
       _Done when:_ there is a table of pictures per second for the first version, the faster CPU version and the GPU version.
 
 ## Research questions
@@ -60,7 +60,7 @@ These are the questions this project tries to answer. A "no" is a good result to
 - [uv](https://docs.astral.sh/uv/) to manage Python and the packages
 - Packages: `numpy`, `pillow`, and `matplotlib` for the graphs
 - Stage 4 adds: `scikit-image`
-- Stage 5 adds: `torch` or `cupy`, and an NVIDIA GPU with CUDA (I use an RTX 3060 Ti)
+- Stage 5 adds: `torch` (only for `gpu.py`), `warp-lang`, and an NVIDIA GPU with CUDA for the GPU scripts (I use an RTX 3060 Ti)
 
 I develop on Windows with VS Code. The code should also work on Linux and macOS, but I have not tested it there.
 
@@ -76,11 +76,16 @@ uv sync
 
 ## Use
 
-The command-line interface is not ready yet. For now, run the main script:
+The command-line interface is not ready yet. For now, run one of these scripts from the top folder of the project:
 
-```
-uv run evolving-images
-```
+| Command | What it does |
+| ------- | ------------ |
+| `uv run evolving-images` | CPU speed test: 16 seeds of the (1+1) algorithm, one in each worker process |
+| `uv run python -m evolving_images.gpu_evolve` | The best version: evolves the picture on the GPU |
+| `uv run python -m evolving_images.gpu_fast` | Speed test of the Warp version |
+| `uv run python -m evolving_images.gpu` | Speed test of the first GPU version (PyTorch) |
+
+The program reads `target.jpg`. Each run writes over its pictures in `results/`. I keep the important pictures in `milestones/`.
 
 Use a simple photo with strong shapes and few small details, for example a face or a piece of fruit. Small images (128 × 128 pixels or smaller) make each test much faster.
 
@@ -91,7 +96,7 @@ Use a simple photo with strong shapes and few small details, for example a face 
 | 2. Simple evolution vs. random baseline         | Evolution won: MSE 1,176 against 11,825 (lower is better). 50,000 scored pictures each, 50 triangles, 128 × 128, same target, 1 run each. |
 | 3. Genetic algorithm vs. (1+1) | (1+1) won: median MSE 1,346 against 2,583 (lower is better). 30,000 scored pictures each, 5 seeds each, 50 triangles, 128 × 128, same target. (1+1) was better in all 5 seeds. |
 | 4. MSE vs. SSIM | SSIM alone lost: 0 of 5 votes in a blind test. MSE got 3 votes and a mix of both scores got 2, so those two are about equal. 50,000 steps, 50 triangles, 128 × 128, same target, 1 run each. |
-| 5. Pictures per second (first / fast CPU / GPU) | _Not done yet_                                                                                                                            |
+| 5. Pictures per second (first / fast CPU / GPU) | 1,560 / 11,207 / 93,614. The GPU version is 60 times as fast as the first version. 50 triangles, 128 × 128, drawing and MSE scoring. |
 
 ### Stage 3: is a population better than one parent?
 
@@ -153,6 +158,60 @@ My own favourite was the first mixed picture (N = 17,000), because its shapes ar
 
 **Limits:** Five votes are too few to choose between MSE and the mixed score. I tested one target and one seed, not the 5 seeds that my own rules ask for. I also chose N = 4,000 after I saw the first result.
 
+### Stage 5: how much faster is the GPU, and when?
+
+**60 times as fast as the first version, but only with a large batch and the right code.** My first GPU version was slower than one CPU core.
+
+| Version | Pictures per second | Compared with the first version |
+| ------- | ------------------- | ------------------------------- |
+| First version (one CPU core) | 1,560 | 1 × |
+| NumPy converts all the triangles at once | 1,823 | 1.2 × |
+| Fast CPU: 16 worker processes | 11,207 | 7.2 × |
+| **GPU: Warp, 5,000 pictures at once** | **93,614** | **60 ×** |
+
+All rows are for 50 triangles at 128 × 128, and include drawing and MSE scoring.
+
+**Profile first.** `cProfile` showed that the first version used 78% of its time to draw, 13% to score and 9% for the rest. So I worked on the drawing.
+
+**CPU.** Each worker process runs its own seed:
+
+| Workers | 1 | 4 | 8 | 16 |
+| ------- | - | - | - | -- |
+| Pictures per second | 1,637 | 5,699 | 8,392 | 11,207 |
+
+My CPU has 16 logical cores. 16 workers were about 7 times as fast as 1 worker, not 16 times.
+
+**GPU.** The batch size is the number of pictures that the GPU gets at one time:
+
+| Pictures per second | 1 | 10 | 100 | 500 | 1,000 | 5,000 |
+| ------------------- | - | -- | --- | --- | ----- | ----- |
+| PyTorch, first batch version (drawing only) | 35 | 347 | 1,251 | 1,353 | 1,365 | Not tested |
+| PyTorch, less memory traffic (drawing only) | 46 | 428 | 4,483 | 6,457 | 6,835 | Not tested |
+| Warp (drawing and scoring) | 2,671 | 25,033 | 73,194 | Not tested | 89,276 | 93,614 |
+
+One picture at a time does not give the GPU enough work. The PyTorch version also writes the full canvas again for each triangle, so I think that memory speed was its limit. I did not measure this. The Warp version calculates each pixel from start to finish, with all its triangles, and does not store the steps between. It was faster than the 16 CPU workers from a batch of 10.
+
+### What the speed made possible
+
+With the fast version I tried to get the lowest score. Each run has 1 parent and 100 children in each generation, for 40,000 generations (4 million scored pictures).
+
+![Target and the five GPU runs](<milestones/Stage 5 comparison.png>)
+
+| Run | Change | GPU score (MSE) | Same triangles drawn by Pillow | Time |
+| --- | ------ | --------------- | ------------------------------ | ---- |
+| 1 | 50 triangles, one kind of mutation | 899 | 1,334 | 52 s |
+| 2 | 50 triangles, five kinds of mutation | 413 | Not recorded | 67 s |
+| 3 | 100 triangles | 197 | 364 | 112 s |
+| 4 | 200 triangles from the start | 198 | Not recorded | 211 s |
+| 5 | Start with 50 triangles, grow to 200 | **73** | 397 | 157 s |
+
+- **Better mutations helped more than more steps.** Run 1 was stuck after about 10,000 generations. Run 2 also makes very small changes, moves a whole corner, replaces a triangle, and changes the drawing order. Its score was less than half.
+- **More triangles are not always better.** 200 triangles from the start gave the same score as 100. When the picture started with 50 and got new, invisible triangles during the run, the score fell to 73.
+
+**Do not compare the GPU scores with the scores of Stages 2 to 4.** The GPU and Pillow choose different pixels at the edges of a triangle, and evolution fits the picture to the GPU edges. That is why Pillow gives the same triangles a higher score. By the Pillow score, run 3 (364) is a little better than run 5 (397).
+
+**Limits:** Each evolution run used one target and one seed, not the 5 seeds that my own rules ask for. The speeds are from one computer.
+
 ## Log
 
 I write one row after each stage. The last column tells me which field to study next.
@@ -163,7 +222,20 @@ I write one row after each stage. The last column tells me which field to study 
 | 2. Simple evolution  | The (1+1) loop. Changing one number a little, not the whole triangle: the score at 10,000 steps went from 6,086 to about 3,000. Evolution beat random by 10 times (1,176 against 11,825). Making GIFs. | Knowing how to start. Understanding rows and columns for the small mutation. Improvement slows down after many steps.                               | 5                                |
 | 3. Genetic algorithm | Crossover that takes each triangle whole from one parent. Averaging two parents did not work: the score never improved. A fair test with 5 seeds, medians and a graph. A clear answer: the (1+1) algorithm won. | The crossover loop: the population shrank from 30 to 0. Matching each score with the correct list. Where to put the history list for the graph. | 5 |
 | 4. Better scoring | Giving the score function to the evolution function as an input, so one loop can use any score. Mixing SSIM and MSE: cleaner shapes, and most of the colours stay. A blind test with 5 people. | A bug: the parent used SSIM but the child still used MSE, so no child was ever kept. Choosing the weight between the two scores. | 3 |
-| 5. Speed             |                                                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 5. Speed | Measuring first: the profile showed that drawing was the slow part. The Warp version: 60 times as fast as the first version. New kinds of mutation, and growing from 50 to 200 triangles: the GPU score went from 899 to 73. | One picture at a time on the GPU was very slow (35 pictures per second). Scaling the columns with NumPy, and the formula for blending colours. The run got stuck at a score of about 900. | 3 |
+
+**What the log tells me:** the highest scores are for Stages 2 and 3 (5 out of 5), so the next field to study is evolutionary computing.
+
+### The project in pictures
+
+| Stage | Picture | What it shows |
+| ----- | ------- | ------------- |
+| 1 | <img src="milestones/Stage%201%20triangles.png" width="200" alt="Random see-through triangles on black"> | Random triangles, before any evolution |
+| 2 | <img src="milestones/Mondrian%201%2B1%20high%20score.gif" width="200" alt="Animation of triangles that become the Mondrian target"> | The (1+1) algorithm finds the main blocks |
+| 2 | <img src="milestones/gengar%2050%20triangles%201%2B1.gif" width="200" alt="Animation of triangles that become a purple Gengar shape"> | A different target, Gengar: the shape is there, but the eyes and teeth are lost |
+| 3 | <img src="results/genetic_algorithm.png" width="200" alt="Genetic algorithm picture with mixed, brown colours"> | The genetic algorithm after 30,000 pictures (seed 4) |
+| 4 | <img src="results/stage4_mixed_2.png" width="200" alt="Mixed-score picture with clean blocks"> | The mixed score (SSIM and MSE, N = 4,000) |
+| 5 | <img src="milestones/Stage%205%20run%205%20growing%20to%20200%20triangles.png" width="200" alt="Picture very close to the target, with the thin dark lines"> | The best GPU run: 200 triangles, and the thin dark lines are there |
 
 ## Background
 

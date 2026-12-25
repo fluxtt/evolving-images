@@ -1,8 +1,10 @@
-from pathlib import Path
 import numpy as np
-from PIL import Image, ImageOps, ImageDraw
 import matplotlib.pyplot as plt
+import time
+from pathlib import Path
+from PIL import Image, ImageOps, ImageDraw
 from skimage.metrics import structural_similarity
+from concurrent.futures import ProcessPoolExecutor
 
 SIZE = (128, 128)
 STEPS = 50000
@@ -31,19 +33,14 @@ def load_target():
         small.save(destination)
     return small
 
+SCALE = np.array([128, 128, 128, 128, 128, 128, 255, 255, 255, 255])
+
 def draw_triangles(triangles):
     canvas =Image.new("RGB", SIZE, "black")
     draw = ImageDraw.Draw(canvas, "RGBA")
     
-    for triangle in triangles:
-        c1 = (int(triangle[0] * SIZE[0]), int(triangle[1] * SIZE[1]))
-        c2 = (int(triangle[2] * SIZE[0]), int(triangle[3] * SIZE[1]))
-        c3 = (int(triangle[4] * SIZE[0]), int(triangle[5] * SIZE[1]))
-
-        colour = (int(triangle[6] * 255), int(triangle[7] * 255), int(triangle[8] * 255))
-        opacity = int(triangle[9] * 255)
-        
-        draw.polygon([c1, c2, c3], fill=colour + (opacity,))
+    for numbers in (triangles * SCALE).astype(int).tolist():
+        draw.polygon(numbers[:6], fill=tuple(numbers[6:]))
     
     return canvas
 
@@ -212,7 +209,7 @@ def save_comparison(pictures, labels, path):
     fig.savefig(path)
     plt.close(fig)
 
-def main() -> None:
+def stage_4() -> None:
     small = load_target()
     small_array = np.asarray(small)
     
@@ -234,3 +231,21 @@ def main() -> None:
         "results/stage4_comparison.png",
     )
     Image.open("results/stage4_comparison.png").show()
+    
+    
+def main() -> None:
+    small = load_target()
+    small_array = np.asarray(small)
+    steps = 20000
+    workers = 16
+       
+    start = time.perf_counter()
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        jobs = [pool.submit(simple_evolution, small_array, steps, seed, score_images) for seed in range(workers)]
+        results = [job.result() for job in jobs]
+    seconds = time.perf_counter() - start
+
+    total_pictures = steps * workers
+    print(f"{workers} workers: {seconds:.2f} seconds, {total_pictures / seconds:.0f} pictures per second")
+    for seed, (picture, score, history) in enumerate(results):
+        print(f"Seed {seed}: {score:.0f}")
