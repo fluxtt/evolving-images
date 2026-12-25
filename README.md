@@ -33,7 +33,7 @@ Each stage has a clear end point ("Done when"). I finish one stage before I star
       _Done when:_ you can recognise the photo, and the program beats a random-search baseline.
 - [x] **Stage 3: Genetic algorithm.** A population with selection, crossover, mutation and elitism.
       _Done when:_ there is a graph of score against number of scored pictures for stages 2 and 3, and a paragraph that explains it.
-- [ ] **Stage 4: Better scoring.** Compare MSE with SSIM (structural similarity).
+- [x] **Stage 4: Better scoring.** Compare MSE with SSIM (structural similarity).
       _Done when:_ I can say which score gives the better picture, and why.
 - [ ] **Stage 5: Speed.** Profile, then make it faster on the CPU (NumPy, `multiprocessing`) and on the GPU (PyTorch or CuPy).
       _Done when:_ there is a table of pictures per second for the first version, the faster CPU version and the GPU version.
@@ -90,7 +90,7 @@ Use a simple photo with strong shapes and few small details, for example a face 
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 2. Simple evolution vs. random baseline         | Evolution won: MSE 1,176 against 11,825 (lower is better). 50,000 scored pictures each, 50 triangles, 128 × 128, same target, 1 run each. |
 | 3. Genetic algorithm vs. (1+1) | (1+1) won: median MSE 1,346 against 2,583 (lower is better). 30,000 scored pictures each, 5 seeds each, 50 triangles, 128 × 128, same target. (1+1) was better in all 5 seeds. |
-| 4. MSE vs. SSIM                                 | _Not done yet_                                                                                                                            |
+| 4. MSE vs. SSIM | SSIM alone lost: 0 of 5 votes in a blind test. MSE got 3 votes and a mix of both scores got 2, so those two are about equal. 50,000 steps, 50 triangles, 128 × 128, same target, 1 run each. |
 | 5. Pictures per second (first / fast CPU / GPU) | _Not done yet_                                                                                                                            |
 
 ### Stage 3: is a population better than one parent?
@@ -126,6 +126,33 @@ More mutation was better, so I kept 1.0. Then I added elitism (7,504), and then 
 
 **Limits:** I tested one target, one population size and one set of settings. A different set-up could give a different answer.
 
+### Stage 4: does SSIM give a better-looking picture than MSE?
+
+**No, SSIM alone gave a worse picture.** MSE and a mix of the two scores were about equal.
+
+![Target, then A (MSE), B (mixed score) and C (SSIM)](<milestones/Stage 4 blind test.png>)
+
+_A = MSE, B = mixed score (N = 4,000), C = SSIM. The picture for the vote showed only the letters._
+
+I used the (1+1) algorithm and changed only the score. SSIM compares local patterns, and a higher SSIM is better, so I used 1 - SSIM. The mixed score is (1 - SSIM) + MSE / N. A smaller N gives more weight to the colours.
+
+I asked 5 people: "Which one looks most like the target?" I also measured each final picture with both scores (lower is better for both):
+
+| Score used in the run | MSE | 1 - SSIM | Votes       |
+| ---------------------- | ----- | -------- | ----------- |
+| MSE                    | 1,199 | 0.491    | 3           |
+| Mixed, N = 4,000       | 1,311 | 0.360    | 2           |
+| SSIM                   | about 4,300 | 0.427    | 0           |
+| Mixed, N = 17,000      | 1,940 | 0.363    | Not in vote |
+
+SSIM alone found some of the blocks but lost many of the colours: a large part of its picture is pink-grey, where the target has white, yellow and grey. MSE compares the colour of every pixel, so its colours are better, but its picture has many untidy, see-through pieces. The mixed score kept most of the colours and made cleaner shapes.
+
+One result was not expected: both mixed runs finished with a better SSIM than the run that used only SSIM. A possible reason is that MSE helps the search to leave a bad picture. I did not test this.
+
+My own favourite was the first mixed picture (N = 17,000), because its shapes are the closest match. It is in the [first comparison picture](<milestones/Stage 4 first mixed score.png>). Its colours were not good enough, so I then tried N = 4,000.
+
+**Limits:** Five votes are too few to choose between MSE and the mixed score. I tested one target and one seed, not the 5 seeds that my own rules ask for. I also chose N = 4,000 after I saw the first result.
+
 ## Log
 
 I write one row after each stage. The last column tells me which field to study next.
@@ -135,7 +162,7 @@ I write one row after each stage. The last column tells me which field to study 
 | 1. Draw and score    | Storing triangles as a (50, 10) NumPy array. Blending with mode="RGBA". Finding the uint8 wrap-round bug with a small test. MSE function, tests pass (0.0 and ~17000).                                 | Getting started: turning the plan into first steps. Finding why nothing showed. Moving code into functions: return and where variables can be seen. | 4                                |
 | 2. Simple evolution  | The (1+1) loop. Changing one number a little, not the whole triangle: the score at 10,000 steps went from 6,086 to about 3,000. Evolution beat random by 10 times (1,176 against 11,825). Making GIFs. | Knowing how to start. Understanding rows and columns for the small mutation. Improvement slows down after many steps.                               | 5                                |
 | 3. Genetic algorithm | Crossover that takes each triangle whole from one parent. Averaging two parents did not work: the score never improved. A fair test with 5 seeds, medians and a graph. A clear answer: the (1+1) algorithm won. | The crossover loop: the population shrank from 30 to 0. Matching each score with the correct list. Where to put the history list for the graph. | 5 |
-| 4. Better scoring    |                                                                                                                                                                                                        |                                                                                                                                                     |                                  |
+| 4. Better scoring | Giving the score function to the evolution function as an input, so one loop can use any score. Mixing SSIM and MSE: cleaner shapes, and most of the colours stay. A blind test with 5 people. | A bug: the parent used SSIM but the child still used MSE, so no child was ever kept. Choosing the weight between the two scores. | 3 |
 | 5. Speed             |                                                                                                                                                                                                        |                                                                                                                                                     |                                  |
 
 ## Background
