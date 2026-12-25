@@ -2,6 +2,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps, ImageDraw
 import matplotlib.pyplot as plt
+from skimage.metrics import structural_similarity
 
 SIZE = (128, 128)
 STEPS = 50000
@@ -14,6 +15,15 @@ def score_images(a, b):
     diff = a.astype(np.float32) - b.astype(np.float32)
     mse = np.mean(diff ** 2)
     return mse
+
+def score_images_ssim(a, b):
+    ssim = structural_similarity(a, b, channel_axis=2, data_range=255)
+    return 1 - ssim
+
+def score_images_mixed(a, b):
+    mse = score_images(a, b)
+    ssim = score_images_ssim(a, b)
+    return ssim + mse / 4000  # Adjust the weight of MSE as needed
 
 def load_target():
     with Image.open(source) as image:
@@ -65,11 +75,11 @@ def random_baseline(small_array, steps):
             
     return best_picture, best_score
     
-def simple_evolution(small_array, steps, seed):
+def simple_evolution(small_array, steps, seed, score_function=score_images):
     np.random.seed(seed)
     parent = np.random.rand(TRIANGLES, 10)
     parent_array = np.asarray(draw_triangles(parent))
-    parent_score = score_images(small_array, parent_array)
+    parent_score = score_function(small_array, parent_array)
     history = []
 
     for i in range(steps):
@@ -82,7 +92,7 @@ def simple_evolution(small_array, steps, seed):
         child[mutate_index, mutate_column] += mutate_value
         child[mutate_index, mutate_column] = np.clip(child[mutate_index, mutate_column], 0, 1)
         child_array = np.asarray(draw_triangles(child))
-        child_score = score_images(small_array, child_array)
+        child_score = score_function(small_array, child_array)
 
         if child_score <= parent_score:
             parent = child
@@ -165,18 +175,14 @@ def save_graph(simple_histories, genetic_histories, path):
     fig.savefig(path)
     plt.close(fig)    
 
-def main() -> None:
-    small = load_target()
-    small_array = np.asarray(small)
-
-    generations = 1000
-    pictures = generations * 30  # both versions score this many pictures
-
+def stage_3(small_array, generations):
     simple_scores = []
     genetic_scores = []
     simple_histories = []
     genetic_histories = []
-
+    
+    pictures = generations * 30  # both versions score this many pictures
+    
     for seed in range(5):
         simple_picture, simple_score, simple_history = simple_evolution(small_array, pictures, seed)
         genetic_picture, genetic_score, genetic_history = genetic_algorithm(small_array, generations, 1.0, seed)
@@ -194,3 +200,37 @@ def main() -> None:
 
     # Save the evolution graphs
     save_graph(simple_histories, genetic_histories, "results/evolution_graph.png")
+
+def save_comparison(pictures, labels, path):
+    fig, axes = plt.subplots(1, len(pictures), figsize=(4 * len(pictures), 4.6))
+    for ax, picture, label in zip(axes, pictures, labels):
+        ax.imshow(picture, interpolation="nearest")
+        ax.set_xlabel(label, fontsize=14)
+        ax.set_xticks([])
+        ax.set_yticks([])
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+def main() -> None:
+    small = load_target()
+    small_array = np.asarray(small)
+    
+    mse_picture, mse_score, _ = simple_evolution(small_array, STEPS, None, score_images)
+    mse_picture.save("results/stage4_mse.png")
+    print(f"MSE score: {mse_score:.0f}")
+    
+    ssim_picture, ssim_score, _ = simple_evolution(small_array, STEPS, None, score_images_ssim)
+    ssim_picture.save("results/stage4_ssim.png")
+    print(f"SSIM score: {ssim_score:.3f}")
+    
+    mixed_picture, mixed_score, _ = simple_evolution(small_array, STEPS, None, score_images_mixed)
+    mixed_picture.save("results/stage4_mixed_2.png")
+    print(f"Mixed score: {mixed_score:.3f}")
+    
+    save_comparison(
+        [small, mse_picture, ssim_picture, mixed_picture],
+        ["Target", f"MSE ({mse_score:.0f})", f"SSIM ({ssim_score:.3f})", f"Mixed ({mixed_score:.3f})"],
+        "results/stage4_comparison.png",
+    )
+    Image.open("results/stage4_comparison.png").show()
