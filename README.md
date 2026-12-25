@@ -80,7 +80,7 @@ Run one of these commands from the top folder of the project:
 
 | Command | What it does |
 | ------- | ------------ |
-| `uv run evolving-images-window` | Opens a window: choose a photo and the settings, start the GPU evolution, and see the log and the final picture |
+| `uv run evolving-images-window` | Opens a window: choose a photo and the settings, start the GPU evolution, and watch the log and the current picture until the end |
 | `uv run evolving-images` | CPU speed test: 16 seeds of the (1+1) algorithm, one in each worker process |
 | `uv run python -m evolving_images.gpu_evolve` | The best version: evolves the picture on the GPU |
 | `uv run python -m evolving_images.gpu_fast` | Speed test of the Warp version |

@@ -65,12 +65,14 @@ def evolve(
     generations=GENERATIONS,
     seed=SEED,
     log=print,
+    show=None,
     frame_count=0,
     should_stop=lambda: False,
 ):
     """Evolve triangles on the GPU. Gives back the triangles, their score and the GIF frames.
 
-    log gets each line of text. should_stop is asked before each generation, and
+    log gets each line of text. show, if given, gets the current picture each time
+    the log prints the score. should_stop is asked before each generation, and
     True ends the run early. frame_count is the number of pictures to keep for a GIF.
     """
     target = wp.array(small_array.astype(np.float32), dtype=wp.vec3, device=DEVICE)
@@ -104,6 +106,8 @@ def evolve(
         if done % log_every == 0:
             seconds = time.perf_counter() - start
             log(f"{seconds:6.1f} s, generation {done}, {len(parent)} triangles: {parent_score:.0f}")
+            if show:
+                show(draw_one(parent))
 
     seconds = time.perf_counter() - start
     log(f"{done * children / seconds:.0f} pictures per second")

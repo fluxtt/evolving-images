@@ -114,18 +114,19 @@ class Window:
         panel.columnconfigure((0, 1), weight=1)
         panel.rowconfigure(2, weight=1)
 
-        self.target_view = self.add_view(panel, 0, "Target")
-        self.result_view = self.add_view(panel, 1, "Final result")
+        _, self.target_view = self.add_view(panel, 0, "Target")
+        self.result_title, self.result_view = self.add_view(panel, 1, "Result")
 
         self.log_box = ScrolledText(panel, height=12, width=80, state="disabled", font="TkFixedFont")
         self.log_box.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(12, 0))
 
     def add_view(self, panel, column, title):
-        ttk.Label(panel, text=title).grid(row=0, column=column)
+        label = ttk.Label(panel, text=title)
+        label.grid(row=0, column=column)
         view = ttk.Label(panel)
         view.grid(row=1, column=column, padx=6)
         self.show(view, Image.new("RGB", SIZE, "#d0d0d0"))
-        return view
+        return label, view
 
     def show(self, view, picture):
         png = io.BytesIO()
@@ -173,6 +174,7 @@ class Window:
         self.stop.clear()
         self.set_running(True)
         self.show(self.result_view, Image.new("RGB", SIZE, "#d0d0d0"))
+        self.result_title.configure(text="Current result")
         self.write_log("\nStarted: " + ", ".join(f"{name} {value}" for name, value in settings.items()))
         self.worker = threading.Thread(
             target=self.run,
@@ -200,6 +202,7 @@ class Window:
                 np.asarray(target),
                 **settings,
                 log=log,
+                show=lambda picture: self.messages.put(("current", picture)),
                 frame_count=GIF_FRAMES if save_animation else 0,
                 should_stop=self.stop.is_set,
             )
@@ -227,7 +230,10 @@ class Window:
             kind, content = self.messages.get()
             if kind == "log":
                 self.write_log(content)
+            elif kind == "current":
+                self.show(self.result_view, content)
             elif kind == "result":
+                self.result_title.configure(text="Final result")
                 self.show(self.result_view, content)
             elif kind == "done":
                 self.set_running(False)
